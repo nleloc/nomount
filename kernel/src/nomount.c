@@ -1074,7 +1074,13 @@ static ssize_t nm_splice_write(struct pipe_inode_info *pipe, struct file *out,
 static int nm_fsync(struct file *file, loff_t start, loff_t end, int datasync)
 {
     struct file *real_file = file->private_data;
-    if (!real_file) return file_write_and_wait_range(file, start, end);
+    if (!real_file) {
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 13, 0)
+        return file_write_and_wait_range(file, start, end);
+#else
+        return filemap_write_and_wait_range(file->f_mapping, start, end);
+#endif
+    }
     if (!real_file->f_op->fsync) return -EINVAL;
     return real_file->f_op->fsync(real_file, start, end, datasync);
 }
